@@ -1,0 +1,165 @@
+#Data_Validation
+
+select top 10 * from cancerdata;
+
+select count(*) as Total_Data from cancerdata;
+
+select patient_id , count(*) as CTN
+from cancerdata
+group by Patient_ID
+having  count(*)>1;
+select count (*) as null_count from CancerData
+where patient_id is null;
+
+select column_name, data_type
+from information_schema.columns
+where table_name = 'cancerdata';
+
+select  count (*) as total,
+sum(case when death_date is null then 1 else 0 end) as Total_death_date,
+sum(case when cause_of_death is null then 1 else 0 end) as Total_cause_of_death,
+sum(case when smoking_status is null then 1 else 0 end) as Total_smoking_status,
+sum(case when comorbidities is null then 1 else 0 end) as Total_comorbidities
+from cancerdata;
+
+select distinct gender from cancerdata
+select distinct  nationality from cancerdata
+select distinct cancer_type from cancerdata
+select distinct cancer_stage from cancerdata
+select distinct  outcome from cancerdata
+select distinct smoking_status from cancerdata
+select distinct  comorbidities from cancerdata
+
+#Data_Cleaning
+
+WITH CTE as (
+select *,row_number() over(partition by patient_id,nationality,diagnosis_date,cancer_stage,hospital order by patient_id)as rn
+from cancerdata)
+delete from cte
+where rn >1; 
+
+update cancerdata
+set cause_of_death = 'N/A'
+where cause_of_death is Null  and outcome in ('recovered','under treatment');
+
+update cancerdata 
+set Comorbidities = 'None'
+where Comorbidities is Null ;
+
+update cancerdata
+set primary_physician = replace (primary_physician,'Dr. ','');
+
+
+#Relation between age and cancer_stage
+select Cancer_Type,
+min(age) AS Min_Age ,
+AVG(age) Avg_age,
+max(age) Max_Age,
+count(*) as cases
+from CancerData
+group by Cancer_Type
+order by Avg_age
+
+select DATEDIFF (day,Diagnosis_date,treatment_start_date)as Days_To_Treatment,outcome,count(*)
+from CancerData
+group by DATEDIFF (day,Diagnosis_date,treatment_start_date),outcome
+order by Days_To_Treatment desc;
+
+select smoking_status,comorbidities,ethnicity,outcome,count(*)as totat_patient
+from CancerData
+group by smoking_status,comorbidities,ethnicity,Outcome
+order by totat_patient;
+
+select cancer_type,cancer_stage,treatment_type ,outcome,count(*) as total_cases
+from CancerData
+group by cancer_type,cancer_stage,treatment_type ,outcome
+order by total_cases;
+
+select cancer_stage,sum(case when outcome = 'Deceased' then 1 else 0 end) as death ,
+sum (case when outcome ='Recovered'then 1 else 0 end ) as recovered
+from CancerData
+group by Cancer_Stage;
+
+#Adding_Columns
+ALTER TABLE CancerData
+add Days_between_Diagnosis_Treatment
+int;
+update CancerData
+set Days_between_Diagnosis_Treatment = DATEDIFF(day,Diagnosis_Date,Treatment_Start_Date);
+
+alter table Cancerdata
+add 
+ Diagnosis_Day int,
+Diagnosis_Month int,
+Diagnosis_Year int,
+Treatment_Day int,
+Treatment_Month int,
+Treatment_Year int;
+
+Update CancerData
+set Diagnosis_day = day(Diagnosis_Date),
+diagnosis_month = month (Diagnosis_Date),
+diagnosis_year = year (Diagnosis_Date),
+treatment_day = DAY (Treatment_Start_Date),
+treatment_month = month (Treatment_Start_Date),
+treatment_year = YEAR(Treatment_Start_Date);
+
+alter table cancerdata
+add BMI float;
+
+update CancerData
+set BMI = Weight / POWER(Height/100.0,2);
+
+
+alter table cancerdata
+add BMI_Category nvarchar(50);
+update CancerData
+set BMI_Category = 
+case 
+when BMI < 18.5 then 'UnderWeight'
+when BMI >= 18.5 and BMI < 25 then 'Normal'
+when BMI >= 25 and BMI < 30 then 'OverWeight'
+when BMI > 30 then 'obese'
+else 'UnKnown'
+end;
+
+Alter table cancerdata
+add 
+Death_Day int,
+Death_Month int,
+Death_Year int;
+update CancerData
+set death_day = day(Death_Date),
+death_month = MONTH(Death_Date),
+death_year = year(death_date);
+
+alter table Cancerdata
+add 
+Name_Diagnosis_Day nvarchar(30),
+Name_Diagnosis_Month nvarchar(30),
+Name_Treatment_Day nvarchar(30),
+Name_Treatment_Month nvarchar(30),
+Name_Death_Day nvarchar(30),
+Name_Death_Month nvarchar(30);
+
+update CancerData
+set Name_Diagnosis_Day = DATENAME(WEEKDAY,Diagnosis_Date),
+Name_Diagnosis_Month = DATENAME(MONTH,Diagnosis_Date),
+Name_Treatment_Day = DATENAME(WEEKDAY,Treatment_Start_Date),
+Name_Treatment_Month = DATENAME(MONTH,Treatment_Start_Date),
+Name_Death_Day = DATENAME(WEEKDAY,Death_Date),
+Name_Death_Month = DATENAME(MONTH,Death_Date);
+
+alter table cancerdata
+add Cancer_Stage_Num int;
+update CancerData
+set Cancer_Stage_Num =
+case 
+when Cancer_Stage = 'I' then 1
+when Cancer_Stage = 'II' then 2
+when Cancer_Stage = 'III' then 3 
+when Cancer_Stage = 'IV' then 4 
+ELse null 
+end;
+
+
